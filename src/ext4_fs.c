@@ -651,6 +651,15 @@ int ext4_fs_put_block_group_ref(struct ext4_block_group_ref *ref)
 }
 
 #if CONFIG_META_CSUM_ENABLE
+static bool ext4_fs_inode_has_checksum_hi(struct ext4_inode_ref *inode_ref)
+{
+	struct ext4_sblock *sb = &inode_ref->fs->sb;
+
+	return ext4_inode_get_extra_isize(sb, inode_ref->inode) >=
+	       sizeof(inode_ref->inode->extra_isize) +
+		   sizeof(inode_ref->inode->checksum_hi);
+}
+
 static uint32_t ext4_fs_inode_checksum(struct ext4_inode_ref *inode_ref)
 {
 	uint32_t checksum = 0;
@@ -682,7 +691,7 @@ static uint32_t ext4_fs_inode_checksum(struct ext4_inode_ref *inode_ref)
 
 		/* If inode size is not large enough to hold the
 		 * upper 16bit of the checksum */
-		if (inode_size == EXT4_GOOD_OLD_INODE_SIZE)
+		if (!ext4_fs_inode_has_checksum_hi(inode_ref))
 			checksum &= 0xFFFF;
 
 	}
